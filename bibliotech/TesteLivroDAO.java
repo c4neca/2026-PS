@@ -4,10 +4,14 @@ public class TesteLivroDAO {
 
         LivroDAO dao = new LivroDAO();
 
-    boolean resultado = dao.excluirLivro(10);
+    boolean resultado = dao.adicionarLivro(
+            "Dom Casmurro",
+            "Machado de Assis",
+            1899
+        );
 
-    System.out.println(
-        "Livro excluído: " + resultado
-    );
+        System.out.println(
+            "Livro adicionado: " + resultado
+        );
     }
 }
