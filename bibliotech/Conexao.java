@@ -10,11 +10,11 @@ public class Conexao {
     public static Connection conectar()
             throws SQLException {
 
-        String usuario =
-            System.getenv("DB_USER");
+        //String usuario = System.getenv("DB_USER");
+        String usuario = "bibliotech";
 
-        String senha =
-            System.getenv("DB_PASSWORD");
+        //String senha = System.getenv("DB_PASSWORD");
+        String senha = "anavit2010s";
 
         if (usuario == null || senha == null) {
             throw new SQLException(

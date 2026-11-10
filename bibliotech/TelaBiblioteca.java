@@ -20,8 +20,7 @@ public class TelaBiblioteca extends JFrame {
 
         JPanel campos = new JPanel(new GridLayout(2, 2, 8, 8));
         campos.setBorder(
-            BorderFactory.createEmptyBorder(10, 10, 0, 10)
-        );
+                BorderFactory.createEmptyBorder(10, 10, 0, 10));
 
         campoTitulo = new JTextField();
         campoMatricula = new JTextField();
@@ -43,16 +42,20 @@ public class TelaBiblioteca extends JFrame {
         JButton botaoEmprestar = new JButton("Emprestar");
         JButton botaoDevolver = new JButton("Devolver");
         JButton botaoAtualizar = new JButton("Atualizar acervo");
-
+        JButton botaoConsultar = new JButton("Consultar livros");
+        
         botoes.add(botaoEmprestar);
         botoes.add(botaoDevolver);
         botoes.add(botaoAtualizar);
+        botoes.add(botaoConsultar);
         add(botoes, BorderLayout.SOUTH);
 
         botaoEmprestar.addActionListener(e -> emprestar());
         botaoDevolver.addActionListener(e -> devolver());
         botaoAtualizar.addActionListener(e -> atualizarAcervo());
-
+        botaoConsultar.addActionListener(e -> {
+            new TelaLivros().setVisible(true);
+        });
         atualizarAcervo();
     }
 
@@ -67,8 +70,7 @@ public class TelaBiblioteca extends JFrame {
 
         if (titulo.isEmpty() || matricula.isEmpty()) {
             JOptionPane.showMessageDialog(
-                this, "Preencha o titulo e a matricula."
-            );
+                    this, "Preencha o titulo e a matricula.");
             return;
         }
 
@@ -77,14 +79,12 @@ public class TelaBiblioteca extends JFrame {
 
         if (resultado) {
             JOptionPane.showMessageDialog(
-                this, "Emprestimo realizado."
-            );
+                    this, "Emprestimo realizado.");
         } else {
             JOptionPane.showMessageDialog(
-                this,
-                "Emprestimo recusado. Confira o titulo, a matricula, "
-                + "a disponibilidade e o limite do leitor."
-            );
+                    this,
+                    "Emprestimo recusado. Confira o titulo, a matricula, "
+                            + "a disponibilidade e o limite do leitor.");
         }
     }
 
@@ -93,8 +93,7 @@ public class TelaBiblioteca extends JFrame {
 
         if (titulo.isEmpty()) {
             JOptionPane.showMessageDialog(
-                this, "Preencha o titulo do livro."
-            );
+                    this, "Preencha o titulo do livro.");
             return;
         }
 
@@ -103,30 +102,24 @@ public class TelaBiblioteca extends JFrame {
 
         if (resultado) {
             JOptionPane.showMessageDialog(
-                this, "Devolucao registrada."
-            );
+                    this, "Devolucao registrada.");
         } else {
             JOptionPane.showMessageDialog(
-                this, "Nenhum emprestimo ativo encontrado para esse titulo."
-            );
+                    this, "Nenhum emprestimo ativo encontrado para esse titulo.");
         }
     }
-    
+
     public static void main(String[] args) {
         Biblioteca biblioteca = new Biblioteca();
 
         biblioteca.cadastrarLivro(
-            new Livro("Dom Casmurro", "Machado de Assis", 1899)
-        );
+                new Livro("Dom Casmurro", "Machado de Assis", 1899));
         biblioteca.cadastrarLivro(
-            new Livro("Capitaes da Areia", "Jorge Amado", 1937)
-        );
+                new Livro("Capitaes da Areia", "Jorge Amado", 1937));
         biblioteca.cadastrarLeitor(
-            new Leitor("Pedro Alves", "2026010", 1)
-        );
+                new Leitor("Pedro Alves", "2026010", 1));
         biblioteca.cadastrarLeitor(
-            new Leitor("Ana Lima", "2026011", 2)
-        );
+                new Leitor("Ana Lima", "2026011", 2));
 
         SwingUtilities.invokeLater(() -> {
             TelaBiblioteca tela = new TelaBiblioteca(biblioteca);
