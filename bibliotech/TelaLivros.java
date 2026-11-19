@@ -1,71 +1,83 @@
 import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
 import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import javax.imageio.ImageIO;
 
 public class TelaLivros extends JFrame {
 
+    private static final Color COR_FUNDO = new Color(244, 246, 250);
+    private static final Color COR_CARD = Color.WHITE;
+    private static final Color COR_CARD_SELECIONADO = new Color(232, 239, 249);
+    private static final Color COR_BORDA = new Color(218, 224, 234);
+    private static final Color COR_BORDA_SELECIONADA = new Color(56, 97, 156);
+    private static final Color COR_TITULO = new Color(33, 53, 85);
+    private static final Color COR_TEXTO_SECUNDARIO = new Color(108, 120, 140);
+    private static final Color COR_BADGE_FUNDO = new Color(232, 239, 249);
+    private static final Color COR_BOTAO = new Color(56, 97, 156);
+
     private final LivroDAO dao = new LivroDAO();
 
-    private final DefaultTableModel modelo;
-    private final JTable tabela;
-
+    private final JPanel painelLista = new JPanel();
     private final JTextField campoId = new JTextField(8);
-
     private final JTextField campoTitulo = new JTextField(18);
-
     private final JLabel status = new JLabel("Pronto.");
+
+    private Integer livroSelecionadoId = null;
+    private JPanel cardSelecionado = null;
 
     public TelaLivros() {
 
-        setTitle("BiblioTech - Consulta de Livros");
-        setSize(950, 480);
+        setTitle("BiblioTech - Catálogo de Livros");
+        setSize(950, 540);
         setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
-        setDefaultCloseOperation(
-                JFrame.DISPOSE_ON_CLOSE);
+        setLayout(new BorderLayout(0, 8));
+        getContentPane().setBackground(COR_FUNDO);
 
-        setLayout(new BorderLayout(8, 8));
+        JPanel topo = new JPanel(new BorderLayout(6, 8));
+        topo.setBackground(COR_FUNDO);
+        topo.setBorder(new EmptyBorder(12, 14, 4, 14));
 
-        modelo = new DefaultTableModel(
-                new Object[] {
-                        "ID", "Título", "Autor", "Ano"
-                }, 0) {
-            @Override
-            public boolean isCellEditable(
-                    int linha, int coluna) {
-                return false;
-            }
-        };
+        JLabel tituloTela = new JLabel("Catálogo BiblioTech");
+        tituloTela.setFont(new Font("SansSerif", Font.BOLD, 20));
+        tituloTela.setForeground(COR_TITULO);
 
-        tabela = new JTable(modelo);
-        tabela.setSelectionMode(
-                ListSelectionModel.SINGLE_SELECTION);
+        JLabel subtituloTela = new JLabel("Explore os livros cadastrados no acervo");
+        subtituloTela.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        subtituloTela.setForeground(COR_TEXTO_SECUNDARIO);
 
-        add(
-                new JScrollPane(tabela),
-                BorderLayout.CENTER);
+        JPanel cabecalho = new JPanel(new GridLayout(2, 1, 0, 2));
+        cabecalho.setOpaque(false);
+        cabecalho.add(tituloTela);
+        cabecalho.add(subtituloTela);
 
-        JPanel controles = new JPanel(
-                new GridLayout(2, 1));
+        JPanel controles = new JPanel(new GridLayout(2, 1, 4, 6));
+        controles.setBackground(COR_CARD);
+        controles.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(COR_BORDA, 1, true),
+                new EmptyBorder(8, 10, 8, 10)));
 
-        JPanel linhaBusca = new JPanel(
-                new FlowLayout(FlowLayout.LEFT));
+        JPanel linhaBusca = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        linhaBusca.setOpaque(false);
 
-        JPanel linhaAcoes = new JPanel(
-                new FlowLayout(FlowLayout.LEFT));
+        JPanel linhaAcoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        linhaAcoes.setOpaque(false);
 
-        JButton atualizar = new JButton("Atualizar listagem");
+        JButton atualizar = criarBotao("Atualizar listagem", false);
+        JButton buscar = criarBotao("Buscar por ID", true);
+        JButton botaoBuscarTitulo = criarBotao("Buscar por título", true);
+        JButton mostrarTodos = criarBotao("Mostrar todos", false);
+        JButton botaoCapa = criarBotao("Selecionar capa", false);
 
-        JButton buscar = new JButton("Buscar por ID");
-
-        JButton botaoBuscarTitulo = new JButton("Buscar por título");
-
-        JButton mostrarTodos = new JButton("Mostrar todos");
-
-        JButton botaoCapa = new JButton("Selecionar capa");
-
-        linhaBusca.add(new JLabel("ID do livro:"));
+        linhaBusca.add(new JLabel("ID:"));
         linhaBusca.add(campoId);
         linhaBusca.add(buscar);
 
@@ -80,56 +92,159 @@ public class TelaLivros extends JFrame {
         controles.add(linhaBusca);
         controles.add(linhaAcoes);
 
-        add(controles, BorderLayout.NORTH);
+        topo.add(cabecalho, BorderLayout.NORTH);
+        topo.add(controles, BorderLayout.CENTER);
+
+        painelLista.setLayout(new BoxLayout(painelLista, BoxLayout.Y_AXIS));
+        painelLista.setBackground(COR_FUNDO);
+        painelLista.setBorder(new EmptyBorder(4, 14, 10, 14));
+
+        JScrollPane scroll = new JScrollPane(painelLista);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getViewport().setBackground(COR_FUNDO);
+        scroll.getVerticalScrollBar().setUnitIncrement(18);
+
+        status.setBorder(new EmptyBorder(4, 14, 8, 14));
+        status.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        status.setForeground(COR_TEXTO_SECUNDARIO);
+
+        add(topo, BorderLayout.NORTH);
+        add(scroll, BorderLayout.CENTER);
         add(status, BorderLayout.SOUTH);
 
-        atualizar.addActionListener(
-                e -> carregarLivros());
+        atualizar.addActionListener(e -> carregarLivros());
 
-        mostrarTodos.addActionListener(
-                e -> {
-                    campoId.setText("");
-                    campoTitulo.setText("");
-                    carregarLivros();
-                });
+        mostrarTodos.addActionListener(e -> {
+            campoId.setText("");
+            campoTitulo.setText("");
+            carregarLivros();
+        });
 
-        buscar.addActionListener(
-                e -> buscarLivro());
-
-        botaoBuscarTitulo.addActionListener(
-                e -> buscarPorTitulo());
-
-        botaoCapa.addActionListener(
-                e -> selecionarCapa());
-
-        campoTitulo.addActionListener(
-                e -> buscarPorTitulo());
+        buscar.addActionListener(e -> buscarLivro());
+        botaoBuscarTitulo.addActionListener(e -> buscarPorTitulo());
+        botaoCapa.addActionListener(e -> selecionarCapa());
+        campoTitulo.addActionListener(e -> buscarPorTitulo());
 
         carregarLivros();
     }
 
-    private void carregarLivros() {
-
-        modelo.setRowCount(0);
-
-        List<Livro> livros = dao.listarLivros();
-
-        for (Livro livro : livros) {
-            adicionarLinha(livro);
+    private JButton criarBotao(String texto, boolean destaque) {
+        JButton botao = new JButton(texto);
+        botao.setFocusPainted(false);
+        botao.setFont(new Font("SansSerif", Font.BOLD, 12));
+        if (destaque) {
+            botao.setBackground(COR_BOTAO);
+            botao.setForeground(Color.WHITE);
+        } else {
+            botao.setBackground(COR_BADGE_FUNDO);
+            botao.setForeground(COR_TITULO);
         }
-
-        status.setText(
-                "Livros apresentados: " + livros.size());
+        return botao;
     }
 
-    private void adicionarLinha(Livro livro) {
+    private void carregarLivros() {
+        List<Livro> livros = dao.listarLivros();
+        exibirLivros(livros);
+        status.setText("Livros apresentados: " + livros.size());
+    }
 
-        modelo.addRow(new Object[] {
-                livro.getId(),
-                livro.getTitulo(),
-                livro.getAutor(),
-                livro.getAno()
+    private void exibirLivros(List<Livro> livros) {
+        painelLista.removeAll();
+        cardSelecionado = null;
+        livroSelecionadoId = null;
+
+        for (Livro livro : livros) {
+            painelLista.add(criarCardLivro(livro));
+            painelLista.add(Box.createVerticalStrut(10));
+        }
+
+        painelLista.revalidate();
+        painelLista.repaint();
+    }
+
+    private JPanel criarCardLivro(Livro livro) {
+        JPanel card = new JPanel(new BorderLayout(16, 0));
+        card.setBackground(COR_CARD);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(COR_BORDA, 1, true),
+                new EmptyBorder(12, 14, 12, 14)));
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 155));
+
+        JLabel labelCapa = new JLabel();
+        labelCapa.setPreferredSize(new Dimension(95, 125));
+        labelCapa.setHorizontalAlignment(SwingConstants.CENTER);
+        labelCapa.setVerticalAlignment(SwingConstants.CENTER);
+        labelCapa.setOpaque(true);
+        labelCapa.setBackground(new Color(248, 250, 252));
+        labelCapa.setBorder(new LineBorder(COR_BORDA, 1, true));
+
+        ImageIcon miniatura = carregarMiniatura(livro.getCapa());
+        if (miniatura != null) {
+            labelCapa.setIcon(miniatura);
+        } else {
+            labelCapa.setText("Sem capa");
+            labelCapa.setFont(new Font("SansSerif", Font.PLAIN, 12));
+            labelCapa.setForeground(COR_TEXTO_SECUNDARIO);
+        }
+
+        JPanel info = new JPanel();
+        info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
+        info.setOpaque(false);
+
+        JLabel labelTitulo = new JLabel(livro.getTitulo());
+        labelTitulo.setFont(new Font("SansSerif", Font.BOLD, 17));
+        labelTitulo.setForeground(COR_TITULO);
+        labelTitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel labelAutor = new JLabel(livro.getAutor() + "  •  ID #" + livro.getId());
+        labelAutor.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        labelAutor.setForeground(COR_TEXTO_SECUNDARIO);
+        labelAutor.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel labelAno = new JLabel(" " + livro.getAno() + " ");
+        labelAno.setFont(new Font("SansSerif", Font.BOLD, 12));
+        labelAno.setForeground(COR_TITULO);
+        labelAno.setBackground(COR_BADGE_FUNDO);
+        labelAno.setOpaque(true);
+        labelAno.setBorder(new EmptyBorder(3, 8, 3, 8));
+        labelAno.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        info.add(labelTitulo);
+        info.add(Box.createVerticalStrut(4));
+        info.add(labelAutor);
+        info.add(Box.createVerticalStrut(10));
+        info.add(labelAno);
+
+        card.add(labelCapa, BorderLayout.WEST);
+        card.add(info, BorderLayout.CENTER);
+
+        card.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                selecionarCard(card, livro.getId());
+            }
         });
+
+        return card;
+    }
+
+    private void selecionarCard(JPanel card, int idLivro) {
+        if (cardSelecionado != null) {
+            cardSelecionado.setBackground(COR_CARD);
+            cardSelecionado.setBorder(BorderFactory.createCompoundBorder(
+                    new LineBorder(COR_BORDA, 1, true),
+                    new EmptyBorder(12, 14, 12, 14)));
+        }
+
+        cardSelecionado = card;
+        livroSelecionadoId = idLivro;
+
+        cardSelecionado.setBackground(COR_CARD_SELECIONADO);
+        cardSelecionado.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(COR_BORDA_SELECIONADA, 2, true),
+                new EmptyBorder(11, 13, 11, 13)));
+
+        status.setText("Livro selecionado: ID #" + idLivro);
     }
 
     private void buscarLivro() {
@@ -158,23 +273,16 @@ public class TelaLivros extends JFrame {
 
         Livro livro = dao.buscarLivroPorId(id);
 
-        modelo.setRowCount(0);
-
         if (livro == null) {
 
-            status.setText(
-                    "Nenhum livro encontrado para o ID " + id);
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Livro não encontrado.");
+            exibirLivros(List.of());
+            status.setText("Nenhum livro encontrado para o ID " + id);
+            JOptionPane.showMessageDialog(this, "Livro não encontrado.");
 
         } else {
 
-            adicionarLinha(livro);
-
-            status.setText(
-                    "Livro encontrado: " + livro.getTitulo());
+            exibirLivros(List.of(livro));
+            status.setText("Livro encontrado: " + livro.getTitulo());
         }
     }
 
@@ -195,44 +303,27 @@ public class TelaLivros extends JFrame {
 
         List<Livro> livros = dao.buscarLivrosPorTitulo(titulo);
 
-        modelo.setRowCount(0);
-
-        for (Livro livro : livros) {
-            adicionarLinha(livro);
-        }
-
-        status.setText(
-                "Livros encontrados: " +
-                        livros.size());
+        exibirLivros(livros);
+        status.setText("Livros encontrados: " + livros.size());
 
         if (livros.isEmpty()) {
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Nenhum livro encontrado.");
+            JOptionPane.showMessageDialog(this, "Nenhum livro encontrado.");
         }
     }
 
     private void selecionarCapa() {
 
-        int linha = tabela.getSelectedRow();
-
-        if (linha == -1) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Selecione um livro na tabela.");
+        if (livroSelecionadoId == null) {
+            JOptionPane.showMessageDialog(this, "Clique em um livro para selecionar.");
             return;
         }
 
-        int linhaModelo = tabela.convertRowIndexToModel(linha);
-
-        int id = (int) modelo.getValueAt(
-                linhaModelo, 0);
+        int id = livroSelecionadoId;
 
         JFileChooser seletor = new JFileChooser();
 
-        seletor.setDialogTitle(
-                "Selecione a capa do livro");
+        seletor.setDialogTitle("Selecione a capa do livro");
 
         seletor.setFileFilter(
                 new javax.swing.filechooser.FileNameExtensionFilter(
@@ -242,48 +333,68 @@ public class TelaLivros extends JFrame {
             return;
         }
 
-        java.nio.file.Path destino = null;
+        Path destino = null;
 
         try {
 
-            destino = java.nio.file.Path.of(
-                    ImagemLivro.salvar(
-                            seletor.getSelectedFile().toPath(),
-                            id));
+            destino = Path.of(
+                    ImagemLivro.salvar(seletor.getSelectedFile().toPath(), id));
 
             boolean atualizado = dao.atualizarCapa(
                     id, destino.toString().replace('\\', '/'));
 
             if (!atualizado) {
 
-                java.nio.file.Files.deleteIfExists(destino);
+                Files.deleteIfExists(destino);
 
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Não foi possível atualizar o livro.");
+                JOptionPane.showMessageDialog(this, "Não foi possível atualizar o livro.");
 
                 return;
             }
 
             carregarLivros();
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Capa salva com sucesso!");
+            JOptionPane.showMessageDialog(this, "Capa salva com sucesso!");
 
         } catch (Exception ex) {
 
             if (destino != null) {
                 try {
-                    java.nio.file.Files.deleteIfExists(destino);
-                } catch (java.io.IOException ignorado) {
+                    Files.deleteIfExists(destino);
+                } catch (IOException ignorado) {
                 }
             }
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Erro ao salvar capa: " +
-                            ex.getMessage());
+            JOptionPane.showMessageDialog(this, "Erro ao salvar capa: " + ex.getMessage());
+        }
+    }
+
+    private ImageIcon carregarMiniatura(String caminho) {
+
+        if (caminho == null || caminho.isBlank()) {
+            return null;
+        }
+
+        File arquivo = new File(caminho);
+
+        if (!arquivo.isFile()) {
+            return null;
+        }
+
+        try {
+
+            BufferedImage imagem = ImageIO.read(arquivo);
+
+            if (imagem == null) {
+                return null;
+            }
+
+            Image reduzida = imagem.getScaledInstance(90, 120, Image.SCALE_SMOOTH);
+
+            return new ImageIcon(reduzida);
+
+        } catch (IOException e) {
+            return null;
         }
     }
 
