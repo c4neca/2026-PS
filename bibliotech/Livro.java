@@ -74,6 +74,16 @@ public class Livro {
         this.disponivel = true;
     }
 
+    private String capa;
+
+    public String getCapa() {
+        return capa;
+    }
+
+    public void setCapa(String capa) {
+        this.capa = capa;
+    }
+
     @Override
     public String toString() {
         String situacao = disponivel ? "disponivel" : "emprestado";
