@@ -235,10 +235,15 @@ public class TelaBiblioteca extends JFrame {
     public static void main(String[] args) {
         Biblioteca biblioteca = new Biblioteca();
 
-        biblioteca.cadastrarLivro(
-                new Livro("Dom Casmurro", "Machado de Assis", 1899));
-        biblioteca.cadastrarLivro(
-                new Livro("Capitaes da Areia", "Jorge Amado", 1937));
+        try {
+            biblioteca.cadastrarLivro(
+                    new Livro("Dom Casmurro", "Machado de Assis", 1899));
+            biblioteca.cadastrarLivro(
+                    new Livro("Capitaes da Areia", "Jorge Amado", 1937));
+        } catch (LivroInvalidoException e) {
+            System.err.println("Erro ao cadastrar livro inicial: " + e.getMessage());
+        }
+
         biblioteca.cadastrarLeitor(
                 new Leitor("Pedro Alves", "2026010", 1));
         biblioteca.cadastrarLeitor(

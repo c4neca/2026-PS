@@ -1,4 +1,5 @@
 import java.util.ArrayList;
+
 public class Biblioteca {
     private ArrayList<Livro> livros;
     private ArrayList<Leitor> leitores;
@@ -10,7 +11,15 @@ public class Biblioteca {
         this.emprestimos = new ArrayList<Emprestimo>();
     }
 
-    public void cadastrarLivro(Livro livro) {
+    public void cadastrarLivro(Livro livro) throws LivroInvalidoException {
+        if (livro == null) {
+            throw new LivroInvalidoException("O livro não pode ser nulo.");
+        }
+        ValidadorLivro.validar(
+            livro.getTitulo(),
+            livro.getAutor(),
+            livro.getAno()
+        );
         livros.add(livro);
     }
 
@@ -19,12 +28,12 @@ public class Biblioteca {
     }
 
     public void listarAcervo() {
-        for (int i = 0; i < livros.size(); i++ ) {
+        for (int i = 0; i < livros.size(); i++) {
             System.out.println(livros.get(i));
         }
     }
 
-    public Livro buscarLivro (String titulo) {
+    public Livro buscarLivro(String titulo) {
         for (int i = 0; i < livros.size(); i++) {
             Livro l = livros.get(i);
             if (l.getTitulo().equals(titulo)) {
@@ -73,7 +82,7 @@ public class Biblioteca {
             System.out.println(emprestimos.get(i));
         }
     }
-    
+
     public String obterAcervoComoTexto() {
         if (livros.isEmpty()) {
             return "Nenhum livro cadastrado.";

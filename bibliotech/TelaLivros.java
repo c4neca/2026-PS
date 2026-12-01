@@ -5,7 +5,6 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import javax.imageio.ImageIO;
@@ -76,6 +75,7 @@ public class TelaLivros extends JFrame {
         JButton botaoBuscarTitulo = criarBotao("Buscar por título", true);
         JButton mostrarTodos = criarBotao("Mostrar todos", false);
         JButton botaoCapa = criarBotao("Selecionar capa", false);
+        JButton botaoNovo = criarBotao("Novo livro", true);
 
         linhaBusca.add(new JLabel("ID:"));
         linhaBusca.add(campoId);
@@ -88,6 +88,7 @@ public class TelaLivros extends JFrame {
         linhaAcoes.add(atualizar);
         linhaAcoes.add(mostrarTodos);
         linhaAcoes.add(botaoCapa);
+        linhaAcoes.add(botaoNovo);
 
         controles.add(linhaBusca);
         controles.add(linhaAcoes);
@@ -123,6 +124,7 @@ public class TelaLivros extends JFrame {
         buscar.addActionListener(e -> buscarLivro());
         botaoBuscarTitulo.addActionListener(e -> buscarPorTitulo());
         botaoCapa.addActionListener(e -> selecionarCapa());
+        botaoNovo.addActionListener(e -> novoLivro());
         campoTitulo.addActionListener(e -> buscarPorTitulo());
 
         carregarLivros();
@@ -143,9 +145,35 @@ public class TelaLivros extends JFrame {
     }
 
     private void carregarLivros() {
-        List<Livro> livros = dao.listarLivros();
-        exibirLivros(livros);
-        status.setText("Livros apresentados: " + livros.size());
+
+        try {
+
+            List<Livro> livros =
+                dao.listarLivros();
+
+            exibirLivros(livros);
+
+            status.setText(
+                "Livros encontrados: " + livros.size()
+            );
+
+        } catch (PersistenciaException e) {
+
+            status.setText(
+                "Erro ao consultar o banco."
+            );
+
+            System.err.println(e.getMessage());
+            e.printStackTrace();
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Não foi possível carregar os livros. " +
+                "Verifique a conexão com o MariaDB.",
+                "Erro de conexão",
+                JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 
     private void exibirLivros(List<Livro> livros) {
@@ -254,19 +282,27 @@ public class TelaLivros extends JFrame {
         int id;
 
         try {
+
             id = Integer.parseInt(texto);
 
             if (id <= 0) {
-                throw new NumberFormatException();
+                throw new IllegalArgumentException(
+                        "O ID deve ser positivo.");
             }
 
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException e) {
 
             JOptionPane.showMessageDialog(
                     this,
-                    "Informe um ID inteiro positivo.",
-                    "Entrada inválida",
-                    JOptionPane.WARNING_MESSAGE);
+                    "Informe um número inteiro válido.");
+
+            return;
+
+        } catch (IllegalArgumentException e) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    e.getMessage());
 
             return;
         }
@@ -319,12 +355,10 @@ public class TelaLivros extends JFrame {
             return;
         }
 
-        int id = livroSelecionadoId;
+        int idLivro = livroSelecionadoId;
 
         JFileChooser seletor = new JFileChooser();
-
         seletor.setDialogTitle("Selecione a capa do livro");
-
         seletor.setFileFilter(
                 new javax.swing.filechooser.FileNameExtensionFilter(
                         "Imagens JPG e PNG", "jpg", "jpeg", "png"));
@@ -333,39 +367,45 @@ public class TelaLivros extends JFrame {
             return;
         }
 
-        Path destino = null;
+        Path arquivoSelecionado = seletor.getSelectedFile().toPath();
 
         try {
 
-            destino = Path.of(
-                    ImagemLivro.salvar(seletor.getSelectedFile().toPath(), id));
+            String caminho = ImagemLivro.salvar(
+                arquivoSelecionado, idLivro
+            );
+
+            System.out.println(
+                "Imagem salva em: " + caminho
+            );
 
             boolean atualizado = dao.atualizarCapa(
-                    id, destino.toString().replace('\\', '/'));
+                idLivro, caminho.replace('\\', '/')
+            );
 
             if (!atualizado) {
-
-                Files.deleteIfExists(destino);
-
-                JOptionPane.showMessageDialog(this, "Não foi possível atualizar o livro.");
-
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Não foi possível atualizar a capa no banco.",
+                    "Erro",
+                    JOptionPane.ERROR_MESSAGE
+                );
                 return;
             }
 
             carregarLivros();
-
             JOptionPane.showMessageDialog(this, "Capa salva com sucesso!");
 
-        } catch (Exception ex) {
+        } catch (java.io.IOException e) {
 
-            if (destino != null) {
-                try {
-                    Files.deleteIfExists(destino);
-                } catch (IOException ignorado) {
-                }
-            }
+            JOptionPane.showMessageDialog(
+                this,
+                "Não foi possível salvar a imagem.",
+                "Erro",
+                JOptionPane.ERROR_MESSAGE
+            );
 
-            JOptionPane.showMessageDialog(this, "Erro ao salvar capa: " + ex.getMessage());
+            e.printStackTrace();
         }
     }
 
@@ -396,6 +436,13 @@ public class TelaLivros extends JFrame {
         } catch (IOException e) {
             return null;
         }
+    }
+
+    private void novoLivro() {
+
+        new TelaCadastroLivro(this).setVisible(true);
+
+        carregarLivros();
     }
 
     public static void main(String[] args) {
