@@ -146,33 +146,20 @@ public class TelaLivros extends JFrame {
 
     private void carregarLivros() {
 
-        try {
+        List<Livro> livros = dao.listarLivros();
 
-            List<Livro> livros =
-                dao.listarLivros();
+        exibirLivros(livros);
 
-            exibirLivros(livros);
-
-            status.setText(
-                "Livros encontrados: " + livros.size()
-            );
-
-        } catch (PersistenciaException e) {
-
-            status.setText(
-                "Erro ao consultar o banco."
-            );
-
-            System.err.println(e.getMessage());
-            e.printStackTrace();
-
+        if (livros.isEmpty()) {
+            status.setText("Nenhum livro encontrado ou banco indisponível.");
             JOptionPane.showMessageDialog(
-                this,
-                "Não foi possível carregar os livros. " +
-                "Verifique a conexão com o MariaDB.",
-                "Erro de conexão",
-                JOptionPane.ERROR_MESSAGE
+                    this,
+                    "Não foi possível carregar os livros. Verifique se o banco está aberto e acessível.",
+                    "Aviso de conexão",
+                    JOptionPane.WARNING_MESSAGE
             );
+        } else {
+            status.setText("Livros encontrados: " + livros.size());
         }
     }
 
@@ -312,8 +299,10 @@ public class TelaLivros extends JFrame {
         if (livro == null) {
 
             exibirLivros(List.of());
-            status.setText("Nenhum livro encontrado para o ID " + id);
-            JOptionPane.showMessageDialog(this, "Livro não encontrado.");
+            status.setText("Livro não encontrado ou banco indisponível (ID " + id + ")");
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Livro não encontrado ou falha ao consultar o banco.");
 
         } else {
 
@@ -344,7 +333,9 @@ public class TelaLivros extends JFrame {
 
         if (livros.isEmpty()) {
 
-            JOptionPane.showMessageDialog(this, "Nenhum livro encontrado.");
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Nenhum livro encontrado ou falha ao consultar o banco.");
         }
     }
 
@@ -395,6 +386,16 @@ public class TelaLivros extends JFrame {
 
             carregarLivros();
             JOptionPane.showMessageDialog(this, "Capa salva com sucesso!");
+
+        } catch (PersistenciaException e) {
+
+            status.setText("Erro ao atualizar capa no banco.");
+            JOptionPane.showMessageDialog(
+                this,
+                "Não foi possível atualizar a capa. Verifique a conexão com o MariaDB.",
+                "Erro de conexão",
+                JOptionPane.ERROR_MESSAGE
+            );
 
         } catch (java.io.IOException e) {
 

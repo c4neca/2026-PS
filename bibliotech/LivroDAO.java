@@ -140,9 +140,9 @@ public class LivroDAO {
 
         } catch (SQLException e) {
 
-            throw new PersistenciaException(
-                "Não foi possível consultar os livros.",
-                e
+            System.out.println(
+                "Erro ao listar livros: " +
+                e.getMessage()
             );
         }
 
@@ -151,134 +151,133 @@ public class LivroDAO {
 
     public Livro buscarLivroPorId(int id) {
 
-    String sql =
-        "SELECT id, titulo, autor, ano, capa " +
-        "FROM livros WHERE id = ?";
+        String sql =
+            "SELECT id, titulo, autor, ano, capa " +
+            "FROM livros WHERE id = ?";
 
-    try (Connection conexao = Conexao.conectar();
-         PreparedStatement comando =
-             conexao.prepareStatement(sql)) {
+        try (Connection conexao = Conexao.conectar();
+             PreparedStatement comando =
+                 conexao.prepareStatement(sql)) {
 
-        comando.setInt(1, id);
+            comando.setInt(1, id);
 
-        try (ResultSet resultado =
-                 comando.executeQuery()) {
+            try (ResultSet resultado =
+                     comando.executeQuery()) {
 
-            if (resultado.next()) {
+                if (resultado.next()) {
 
-                int codigo =
-                    resultado.getInt("id");
+                    int codigo =
+                        resultado.getInt("id");
 
-                String titulo =
-                    resultado.getString("titulo");
+                    String titulo =
+                        resultado.getString("titulo");
 
-                String autor =
-                    resultado.getString("autor");
+                    String autor =
+                        resultado.getString("autor");
 
-                int ano =
-                    resultado.getInt("ano");
+                    int ano =
+                        resultado.getInt("ano");
 
-                Livro livro = new Livro(
-                    codigo,
-                    titulo,
-                    autor,
-                    ano
-                );
+                    Livro livro = new Livro(
+                        codigo,
+                        titulo,
+                        autor,
+                        ano
+                    );
 
-                livro.setCapa(resultado.getString("capa"));
+                    livro.setCapa(resultado.getString("capa"));
 
-                return livro;
+                    return livro;
+                }
             }
+
+        } catch (SQLException e) {
+
+            System.out.println(
+                "Erro ao buscar livro: " +
+                e.getMessage()
+            );
         }
 
-    } catch (SQLException e) {
-
-        System.out.println(
-            "Erro ao buscar livro: " +
-            e.getMessage()
-        );
+        return null;
     }
 
-    return null;
-}
     public List<Livro> buscarLivrosPorTitulo(
         String titulo) {
 
-    List<Livro> livros = new ArrayList<>();
+        List<Livro> livros = new ArrayList<>();
 
-    String sql =
-        "SELECT id, titulo, autor, ano, capa " +
-        "FROM livros " +
-        "WHERE titulo LIKE ? " +
-        "ORDER BY titulo";
-
-    try (
-        Connection conexao = Conexao.conectar();
-
-        PreparedStatement comando =
-            conexao.prepareStatement(sql)
-    ) {
-
-        comando.setString(
-            1, "%" + titulo + "%"
-        );
+        String sql =
+            "SELECT id, titulo, autor, ano, capa " +
+            "FROM livros " +
+            "WHERE titulo LIKE ? " +
+            "ORDER BY titulo";
 
         try (
-            ResultSet resultado =
-                comando.executeQuery()
+            Connection conexao = Conexao.conectar();
+
+            PreparedStatement comando =
+                conexao.prepareStatement(sql)
         ) {
 
-            while (resultado.next()) {
+            comando.setString(
+                1, "%" + titulo + "%"
+            );
 
-                Livro livro = new Livro(
-                    resultado.getInt("id"),
-                    resultado.getString("titulo"),
-                    resultado.getString("autor"),
-                    resultado.getInt("ano")
-                );
+            try (
+                ResultSet resultado =
+                    comando.executeQuery()
+            ) {
 
-                livro.setCapa(resultado.getString("capa"));
+                while (resultado.next()) {
 
-                livros.add(livro);
+                    Livro livro = new Livro(
+                        resultado.getInt("id"),
+                        resultado.getString("titulo"),
+                        resultado.getString("autor"),
+                        resultado.getInt("ano")
+                    );
+
+                    livro.setCapa(resultado.getString("capa"));
+
+                    livros.add(livro);
+                }
             }
+
+        } catch (SQLException e) {
+
+            System.out.println(
+                "Erro ao buscar livros: " +
+                e.getMessage()
+            );
         }
 
-    } catch (SQLException e) {
-
-        System.out.println(
-            "Erro ao buscar livros: " +
-            e.getMessage()
-        );
+        return livros;
     }
-
-    return livros;
-}
 
     public boolean atualizarCapa(
-        int id, String caminho) {
+        int id, String caminho) throws PersistenciaException {
 
-    String sql =
-        "UPDATE livros SET capa = ? WHERE id = ?";
+        String sql =
+            "UPDATE livros SET capa = ? WHERE id = ?";
 
-    try (
-        Connection conexao = Conexao.conectar();
-        PreparedStatement comando =
-            conexao.prepareStatement(sql)
-    ) {
+        try (
+            Connection conexao = Conexao.conectar();
+            PreparedStatement comando =
+                conexao.prepareStatement(sql)
+        ) {
 
-        comando.setString(1, caminho);
-        comando.setInt(2, id);
+            comando.setString(1, caminho);
+            comando.setInt(2, id);
 
-        return comando.executeUpdate() > 0;
+            return comando.executeUpdate() > 0;
 
-    } catch (SQLException e) {
+        } catch (SQLException e) {
 
-        System.out.println(
-            "Erro ao atualizar capa: " +
-            e.getMessage()
-        );
-
-        return false;
+            throw new PersistenciaException(
+                "Não foi possível consultar os livros.",
+                e
+            );
+        }
     }
-}
 }
