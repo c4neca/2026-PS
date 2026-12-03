@@ -8,3 +8,4 @@ Por que é melhor possuir um único método de busca?
 Para economizar código e reutilizar código.
 O que é sobrecarga de métodos?
 É quando você cria dois ou mais métodos com o mesmo nome na mesma classe, mas com entradas ou parâmetros diferentes.
+
